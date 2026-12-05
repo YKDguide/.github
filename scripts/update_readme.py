@@ -20,9 +20,16 @@ from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
+import sys
 import time
 import urllib.error
 import urllib.request
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+from generate_map import generate_ykd_alaska_map_svg
 
 ORG = os.environ.get("ORG", "YKDguide")
 TOKEN = os.environ.get("GH_TOKEN", "").strip()
@@ -39,6 +46,9 @@ CONTRIBUTORS_END_MARKER = "<!-- CONTRIBUTORS:END -->"
 
 ACTIVITY_START_MARKER = "<!-- ACTIVITY-CHART:START -->"
 ACTIVITY_END_MARKER = "<!-- ACTIVITY-CHART:END -->"
+
+MAP_START_MARKER = "<!-- YKD-MAP:START -->"
+MAP_END_MARKER = "<!-- YKD-MAP:END -->"
 
 LANGUAGE_BADGE_COLORS = {
     "Python": "3572A5",
@@ -527,9 +537,18 @@ def _replace_marker_section(content: str, start: str, end: str, body: str) -> st
     return content + f"\n\n{new_block}\n"
 
 
-def inject_into_readme(table: str, chart: str, contributors: str, activity_html: str = "") -> None:
+def inject_into_readme(
+    table: str,
+    chart: str,
+    contributors: str,
+    activity_html: str = "",
+    map_html: str = "",
+) -> None:
     with open(README_PATH, "r", encoding="utf-8") as f:
         content = f.read()
+
+    if map_html:
+        content = _replace_marker_section(content, MAP_START_MARKER, MAP_END_MARKER, map_html)
 
     content = _replace_marker_section(content, START_MARKER, END_MARKER, table)
     content = _replace_marker_section(content, CHART_START_MARKER, CHART_END_MARKER, chart)
@@ -568,8 +587,24 @@ def main() -> None:
         f'</div>'
     )
 
-    inject_into_readme(table, chart, contributors, activity_html)
-    print("README and activity graph updated successfully.")
+    map_filename = "ykd_alaska_map.svg"
+    map_path = os.path.join(os.path.dirname(README_PATH), map_filename)
+    map_html = ""
+    try:
+        print("  -> Generating Alaska & Yukon-Kuskokwim Delta coverage map...")
+        generate_ykd_alaska_map_svg(out_path=map_path)
+        map_html = (
+            '<div align="center">\n'
+            '  <a href="https://ykdguide.github.io/directory/">\n'
+            f'    <img src="{map_filename}" alt="Yukon-Kuskokwim Delta Regional Directory Coverage Map of Alaska" width="1060" style="max-width: 100%;" />\n'
+            '  </a>\n'
+            '</div>'
+        )
+    except Exception as exc:
+        print(f"    [warn] Could not regenerate Alaska coverage map: {exc}")
+
+    inject_into_readme(table, chart, contributors, activity_html, map_html)
+    print("README, coverage map, and activity graph updated successfully.")
 
 
 if __name__ == "__main__":

@@ -4,14 +4,29 @@ We maintain the **Yukon-Kuskokwim Delta Housing Resources & Regional Directory**
 
 Explore the live directory and submit updates or corrections directly at [ykdguide.github.io/directory](https://ykdguide.github.io/directory/).
 
+## Regional Coverage Map
+
+<!-- YKD-MAP:START -->
+<div align="center">
+  <a href="https://ykdguide.github.io/directory/">
+    <img src="ykd_alaska_map.svg" alt="Yukon-Kuskokwim Delta Regional Directory Coverage Map of Alaska" width="1060" style="max-width: 100%;" />
+  </a>
+</div>
+<!-- YKD-MAP:END -->
+
+## Regional Coverage Map
+
+<!-- YKD-MAP:START -->
+<!-- YKD-MAP:END -->
+
 ## Projects
 
 <!-- REPO-LIST:START -->
-> Last updated: 2026-12-05 02:24 UTC | 2 active public repositories
+> Last updated: 2026-12-05 03:00 UTC | 2 active public repositories
 
 | Repository | Language | Description | Stars | Forks | Commits |
 | --- | :---: | --- | :---: | :---: | :---: |
-| [**.github**](https://github.com/YKDguide/.github) | - | .github repository |  |  | 1 |
+| [**.github**](https://github.com/YKDguide/.github) | ![Python](https://img.shields.io/badge/Python-3572A5?style=flat-square&logo=python&logoColor=white) | .github repository |  |  | 2 |
 | [**directory**](https://github.com/YKDguide/directory) | ![HTML](https://img.shields.io/badge/HTML-E34C26?style=flat-square&logo=html&logoColor=white) | YK Delta Guide Directory Project |  |  | 15 |
 <!-- REPO-LIST:END -->
 
@@ -21,9 +36,9 @@ Explore the live directory and submit updates or corrections directly at [ykdgui
 ```mermaid
 xychart-beta horizontal
     title "Language Distribution by Code Volume (KB)"
-    x-axis ["HTML (83.6%)", "Python (14.6%)", "JavaScript (1.8%)"]
+    x-axis ["HTML (80.4%)", "Python (17.9%)", "JavaScript (1.7%)"]
     y-axis "KB"
-    bar [423.71, 74.03, 9.0]
+    bar [423.71, 94.58, 9.0]
 ```
 <!-- LANG-CHART:END -->
 
