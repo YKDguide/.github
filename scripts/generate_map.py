@@ -3,6 +3,9 @@
 Generate a dual-panel SVG map of Alaska and the Yukon-Kuskokwim Delta
 representing live community and resource data from https://ykdguide.github.io/directory/.
 
+Includes subtle lat/lon graticules, compass rose, accurate mile scale bar,
+and soft depth styling.
+
 Outputs: profile/ykd_alaska_map.svg
 """
 
@@ -20,7 +23,7 @@ DEFAULT_OUT_PATH = os.path.join("profile", "ykd_alaska_map.svg")
 
 # Anchor communities to label on the zoomed YKD panel (dx, dy, text-anchor)
 LABELED_COMMUNITIES = {
-    "Bethel": (8, -6, "start"),
+    "Bethel": (9, -7, "start"),
     "Aniak": (7, -6, "start"),
     "St. Mary's": (7, -5, "start"),
     "Kotlik": (7, 4, "start"),
@@ -68,21 +71,24 @@ def fetch_directory_stats(url: str = DIRECTORY_URL) -> dict:
 
     guide_blocks = 0
     guide_categories = 0
+    guide_section_counts: dict[str, int] = {}
     if guide_match:
         guide_data = json.loads(guide_match.group(1))
         guide_blocks = len(guide_data)
-        guide_secs = {
+        g_counts = Counter(
             b.get("section", "")
             for b in guide_data
             if isinstance(b, dict) and b.get("section")
-        }
-        guide_categories = len(guide_secs)
+        )
+        guide_section_counts = dict(g_counts)
+        guide_categories = len(guide_section_counts)
 
     return {
         "community_counts": community_counts,
         "dir_blocks": dir_blocks,
         "guide_blocks": guide_blocks,
         "guide_categories": guide_categories,
+        "guide_section_counts": guide_section_counts,
     }
 
 
@@ -118,7 +124,7 @@ def _make_projector(
         y = offset_y + (lat_max - lat) * scale
         return round(x, 1), round(y, 1)
 
-    return project
+    return project, scale
 
 
 def _polygon_to_path(ring: list[list[float]], project) -> str:
@@ -165,16 +171,21 @@ def generate_ykd_alaska_map_svg(stats: dict | None = None, out_path: str = DEFAU
     matched_count = sum(1 for c in communities_geo if c in community_counts) or len(communities_geo)
 
     width = 1060
-    height = 560
+    height = 568
 
     # Panel boxes
-    left_box = (24, 84, 386, 396)
-    right_box = (436, 84, 600, 396)
+    left_box = (24, 84, 386, 400)
+    right_box = (436, 84, 600, 400)
 
     # Projections
-    ak_proj = _make_projector(-173.5, -129.5, 51.5, 71.8, *left_box, padding=14)
+    ak_proj, _ = _make_projector(-173.5, -129.5, 51.5, 71.8, *left_box, padding=14)
     ykd_bounds = (-167.3, -154.6, 58.6, 63.55)
-    ykd_proj = _make_projector(*ykd_bounds, *right_box, padding=16)
+    ykd_proj, ykd_scale = _make_projector(*ykd_bounds, *right_box, padding=18)
+
+    # Distance scale bar: 1 degree latitude ~= 69.17 statute miles
+    px_per_mile = ykd_scale / 69.17
+    scale_100_px = round(100.0 * px_per_mile, 1)
+    scale_50_px = round(50.0 * px_per_mile, 1)
 
     # YKD highlight box on the Alaska overview map
     bx1, by1 = ak_proj(ykd_bounds[0], ykd_bounds[3])
@@ -187,16 +198,24 @@ def generate_ykd_alaska_map_svg(stats: dict | None = None, out_path: str = DEFAU
         '    <stop offset="0%" stop-color="#0f172a" />',
         '    <stop offset="100%" stop-color="#1e3a8a" />',
         "  </linearGradient>",
+        '  <linearGradient id="oceanGrad" x1="0%" y1="0%" x2="0%" y2="100%">',
+        '    <stop offset="0%" stop-color="#e0f2fe" />',
+        '    <stop offset="100%" stop-color="#eff6ff" />',
+        "  </linearGradient>",
+        '  <filter id="panelShadow" x="-2%" y="-2%" width="104%" height="106%">',
+        '    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08" />',
+        "  </filter>",
         f'  <clipPath id="leftClip"><rect x="{left_box[0]}" y="{left_box[1]}" width="{left_box[2]}" height="{left_box[3]}" rx="8" /></clipPath>',
         f'  <clipPath id="rightClip"><rect x="{right_box[0]}" y="{right_box[1]}" width="{right_box[2]}" height="{right_box[3]}" rx="8" /></clipPath>',
         "</defs>",
         "<style>",
         '  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }',
-        "  .panel-title { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; fill: #334155; }",
+        "  .panel-title { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; fill: #1e293b; }",
+        "  .grid-label { font-size: 8.5px; fill: #64748b; }",
         "  .city-label { font-size: 10px; font-weight: 600; fill: #475569; paint-order: stroke; stroke: #ffffff; stroke-width: 2.5px; }",
         "  .comm-label { font-size: 10.5px; font-weight: 600; fill: #0f172a; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; stroke-linejoin: round; }",
         "  .hub-label { font-size: 11.5px; font-weight: 700; fill: #92400e; paint-order: stroke; stroke: #ffffff; stroke-width: 3.5px; stroke-linejoin: round; }",
-        "  .river-label { font-size: 9.5px; font-style: italic; font-weight: 600; fill: #0369a1; paint-order: stroke; stroke: #e2e8f0; stroke-width: 2px; }",
+        "  .river-label { font-size: 9.5px; font-style: italic; font-weight: 600; fill: #0369a1; paint-order: stroke; stroke: #f1f5f9; stroke-width: 2px; }",
         "  .legend-text { font-size: 11px; fill: #334155; }",
         "  .source-text { font-size: 10.5px; fill: #64748b; }",
         "</style>",
@@ -210,7 +229,7 @@ def generate_ykd_alaska_map_svg(stats: dict | None = None, out_path: str = DEFAU
 
     # --- LEFT PANEL: State of Alaska ---
     svg.append(
-        f'<rect x="{left_box[0]}" y="{left_box[1]}" width="{left_box[2]}" height="{left_box[3]}" rx="8" fill="#eff6ff" stroke="#cbd5e1" stroke-width="1.2" />'
+        f'<rect x="{left_box[0]}" y="{left_box[1]}" width="{left_box[2]}" height="{left_box[3]}" rx="8" fill="url(#oceanGrad)" stroke="#cbd5e1" stroke-width="1.2" filter="url(#panelShadow)" />'
     )
     svg.append('<g clip-path="url(#leftClip)">')
     for ring in geo["polygons"]:
@@ -228,14 +247,14 @@ def generate_ykd_alaska_map_svg(stats: dict | None = None, out_path: str = DEFAU
     for name, (lat, lon) in communities_geo.items():
         cx, cy = ak_proj(lon, lat)
         fill = "#f59e0b" if name == "Bethel" else "#1e3a8a"
-        r = 2.6 if name == "Bethel" else 1.5
-        svg.append(f'  <circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill}" fill-opacity="0.85" />')
+        r = 2.8 if name == "Bethel" else 1.5
+        svg.append(f'  <circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill}" fill-opacity="0.88" />')
 
     # Reference Alaska cities
     for city in geo["alaska_cities"]:
         cx, cy = ak_proj(city["lon"], city["lat"])
         svg.append(f'  <circle cx="{cx}" cy="{cy}" r="2.6" fill="#475569" stroke="#ffffff" stroke-width="0.9" />')
-        dy = -6 if city["name"] != "Juneau" else -6
+        dy = -6
         dx = 5 if city["name"] != "Juneau" else -5
         anchor = "start" if city["name"] != "Juneau" else "end"
         svg.append(f'  <text x="{cx + dx}" y="{cy + dy}" text-anchor="{anchor}" class="city-label">{html.escape(city["name"])}</text>')
@@ -254,20 +273,37 @@ def generate_ykd_alaska_map_svg(stats: dict | None = None, out_path: str = DEFAU
 
     # --- RIGHT PANEL: Zoomed Yukon-Kuskokwim Delta ---
     svg.append(
-        f'<rect x="{right_box[0]}" y="{right_box[1]}" width="{right_box[2]}" height="{right_box[3]}" rx="8" fill="#e0f2fe" stroke="#1e3a8a" stroke-width="1.4" />'
+        f'<rect x="{right_box[0]}" y="{right_box[1]}" width="{right_box[2]}" height="{right_box[3]}" rx="8" fill="url(#oceanGrad)" stroke="#1e3a8a" stroke-width="1.4" filter="url(#panelShadow)" />'
     )
     svg.append('<g clip-path="url(#rightClip)">')
+
+    # Subtle lat/lon graticule lines
+    for lat_line in (59, 60, 61, 62, 63):
+        _, gy = ykd_proj(ykd_bounds[0], lat_line)
+        svg.append(
+            f'  <line x1="{right_box[0]}" y1="{gy}" x2="{right_box[0] + right_box[2]}" y2="{gy}" stroke="#94a3b8" stroke-width="0.6" stroke-dasharray="2,4" opacity="0.45" />'
+        )
+        svg.append(f'  <text x="{right_box[0] + 6}" y="{gy - 3}" class="grid-label">{lat_line}°N</text>')
+
+    for lon_line in (-166, -164, -162, -160, -158, -156):
+        gx, _ = ykd_proj(lon_line, ykd_bounds[2])
+        svg.append(
+            f'  <line x1="{gx}" y1="{right_box[1]}" x2="{gx}" y2="{right_box[1] + right_box[3]}" stroke="#94a3b8" stroke-width="0.6" stroke-dasharray="2,4" opacity="0.45" />'
+        )
+        svg.append(f'  <text x="{gx + 3}" y="{right_box[1] + right_box[3] - 6}" class="grid-label">{abs(lon_line)}°W</text>')
+
+    # Land polygons
     for ring in geo["polygons"]:
         d = _polygon_to_path(ring, ykd_proj)
         if d:
             svg.append(f'  <path d="{d}" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1" />')
 
     # Rivers
-    for river_name, coords in geo["rivers"].items():
+    for _, coords in geo["rivers"].items():
         d = _polyline_to_path(coords, ykd_proj)
         if d:
             svg.append(
-                f'  <path d="{d}" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />'
+                f'  <path d="{d}" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />'
             )
 
     # River labels
@@ -278,9 +314,9 @@ def generate_ykd_alaska_map_svg(stats: dict | None = None, out_path: str = DEFAU
 
     # Bering Sea water label
     bx_sea, by_sea = ykd_proj(-166.9, 59.35)
-    svg.append(f'  <text x="{bx_sea}" y="{by_sea}" style="font-size: 11px; font-style: italic; font-weight: 600; fill: #0369a1; opacity: 0.7;">Bering Sea</text>')
+    svg.append(f'  <text x="{bx_sea}" y="{by_sea}" style="font-size: 11px; font-style: italic; font-weight: 600; fill: #0369a1; opacity: 0.72;">Bering Sea</text>')
 
-    # Community markers (draw smaller first, Bethel last so hub sits on top)
+    # Community markers (draw smaller first, Bethel last with hub halo ring)
     ordered = sorted(
         communities_geo.items(),
         key=lambda item: (item[0] == "Bethel", community_counts.get(item[0], 0)),
@@ -291,6 +327,10 @@ def generate_ykd_alaska_map_svg(stats: dict | None = None, out_path: str = DEFAU
         r, fill, stroke = _marker_style(name, count)
         sw = 1.6 if name == "Bethel" else 1.1
         label_tip = f"{name}: {count} directory entries" if count else name
+        if name == "Bethel":
+            svg.append(
+                f'  <circle cx="{cx}" cy="{cy}" r="11.5" fill="#f59e0b" fill-opacity="0.22" stroke="#f59e0b" stroke-width="1" stroke-opacity="0.6" />'
+            )
         svg.append(
             f'  <circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}">'
             f"<title>{html.escape(label_tip)}</title></circle>"
@@ -308,12 +348,38 @@ def generate_ykd_alaska_map_svg(stats: dict | None = None, out_path: str = DEFAU
             f'  <text x="{round(cx + dx, 1)}" y="{round(cy + dy, 1)}" text-anchor="{anchor}" class="{cls}">{html.escape(display_name)}</text>'
         )
 
-    svg.append(f'  <text x="{right_box[0] + 14}" y="{right_box[1] + 22}" class="panel-title">YUKON-KUSKOKWIM DELTA COMMUNITIES ({matched_count})</text>')
+    # Panel title pill
+    svg.append(
+        f'  <rect x="{right_box[0] + 10}" y="{right_box[1] + 8}" width="318" height="22" rx="4" fill="#ffffff" fill-opacity="0.88" stroke="#cbd5e1" stroke-width="0.8" />'
+    )
+    svg.append(f'  <text x="{right_box[0] + 18}" y="{right_box[1] + 23}" class="panel-title">YUKON-KUSKOKWIM DELTA COMMUNITIES ({matched_count})</text>')
+
+    # Compass rose (top-right corner of right panel)
+    crx = right_box[0] + right_box[2] - 28
+    cry = right_box[1] + 34
+    svg.append(f'  <circle cx="{crx}" cy="{cry}" r="16" fill="#ffffff" fill-opacity="0.88" stroke="#cbd5e1" stroke-width="0.9" />')
+    svg.append(f'  <polygon points="{crx},{cry - 11} {crx - 4},{cry + 2} {crx},{cry - 1}" fill="#1e3a8a" />')
+    svg.append(f'  <polygon points="{crx},{cry - 11} {crx + 4},{cry + 2} {crx},{cry - 1}" fill="#64748b" />')
+    svg.append(f'  <text x="{crx}" y="{cry + 12}" text-anchor="middle" style="font-size: 8.5px; font-weight: 700; fill: #1e3a8a;">N</text>')
+
+    # Distance scale bar (bottom-right corner of right panel)
+    sb_w = scale_100_px + 28
+    sb_x = right_box[0] + right_box[2] - sb_w - 12
+    sb_y = right_box[1] + right_box[3] - 34
+    svg.append(f'  <rect x="{sb_x}" y="{sb_y}" width="{sb_w}" height="24" rx="4" fill="#ffffff" fill-opacity="0.88" stroke="#cbd5e1" stroke-width="0.8" />')
+    bar_x = sb_x + 12
+    bar_y = sb_y + 15
+    svg.append(f'  <rect x="{bar_x}" y="{bar_y}" width="{scale_50_px}" height="4" fill="#1e3a8a" />')
+    svg.append(f'  <rect x="{round(bar_x + scale_50_px, 1)}" y="{bar_y}" width="{round(scale_100_px - scale_50_px, 1)}" height="4" fill="#ffffff" stroke="#1e3a8a" stroke-width="0.9" />')
+    svg.append(f'  <text x="{bar_x}" y="{bar_y - 3}" style="font-size: 8.5px; fill: #334155;">0</text>')
+    svg.append(f'  <text x="{round(bar_x + scale_50_px, 1)}" y="{bar_y - 3}" text-anchor="middle" style="font-size: 8.5px; fill: #334155;">50</text>')
+    svg.append(f'  <text x="{round(bar_x + scale_100_px, 1)}" y="{bar_y - 3}" text-anchor="middle" style="font-size: 8.5px; fill: #334155;">100 mi</text>')
+
     svg.append("</g>")
 
     # --- FOOTER LEGEND BAR ---
-    ly = 508
-    svg.append(f'<line x1="24" y1="490" x2="{width - 24}" y2="490" stroke="#e2e8f0" stroke-width="1" />')
+    ly = 514
+    svg.append(f'<line x1="24" y1="496" x2="{width - 24}" y2="496" stroke="#e2e8f0" stroke-width="1" />')
 
     legend_items = [
         (36, 6.2, "#f59e0b", "#78350f", "Regional Hub (Bethel)"),
@@ -325,12 +391,11 @@ def generate_ykd_alaska_map_svg(stats: dict | None = None, out_path: str = DEFAU
         svg.append(f'<circle cx="{lx}" cy="{ly}" r="{r}" fill="{fill}" stroke="{stroke}" stroke-width="1.2" />')
         svg.append(f'<text x="{lx + 11}" y="{ly + 4}" class="legend-text">{label}</text>')
 
-    # River legend item
     svg.append(f'<line x1="654" y1="{ly}" x2="674" y2="{ly}" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" />')
     svg.append(f'<text x="682" y="{ly + 4}" class="legend-text">Major Rivers</text>')
 
     svg.append(
-        f'<text x="24" y="538" class="source-text">Source: https://ykdguide.github.io/directory/ (2026 Edition)  |  Hover over any community marker to inspect its directory record count.</text>'
+        '<text x="24" y="546" class="source-text">Source: https://ykdguide.github.io/directory/ (2026 Edition)  |  Hover over any community marker to inspect its directory record count.</text>'
     )
     svg.append("</svg>")
 

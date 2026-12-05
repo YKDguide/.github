@@ -1,0 +1,40 @@
+<svg width="1060" height="224" viewBox="0 0 1060 224" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#0b132b" />
+    <stop offset="55%" stop-color="#1e3a8a" />
+    <stop offset="100%" stop-color="#0369a1" />
+  </linearGradient>
+  <linearGradient id="riverWave" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.0" />
+    <stop offset="40%" stop-color="#38bdf8" stop-opacity="0.28" />
+    <stop offset="100%" stop-color="#93c5fd" stop-opacity="0.08" />
+  </linearGradient>
+  <clipPath id="heroClip"><rect x="0" y="0" width="1060" height="224" rx="14" /></clipPath>
+</defs>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+</style>
+<g clip-path="url(#heroClip)">
+  <rect width="1060" height="224" fill="url(#bgGrad)" />
+  <path d="M-20,165 C180,95 340,210 580,130 C760,70 910,125 1080,68 L1080,224 L-20,224 Z" fill="url(#riverWave)" />
+  <path d="M-20,192 C220,138 410,220 670,152 C840,108 950,156 1080,118" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-opacity="0.35" />
+  <path d="M-20,152 C200,102 390,190 650,118 C820,72 950,112 1080,78" fill="none" stroke="#93c5fd" stroke-width="1.2" stroke-opacity="0.25" />
+  <rect x="36" y="24" width="248" height="24" rx="12" fill="#ffffff" fill-opacity="0.12" stroke="#93c5fd" stroke-opacity="0.35" stroke-width="1" />
+  <text x="160" y="40" text-anchor="middle" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; fill: #e0f2fe;">SOUTHWESTERN ALASKA  |  2026 EDITION</text>
+  <text x="36" y="84" style="font-size: 32px; font-weight: 800; letter-spacing: -0.02em; fill: #ffffff;">YKDguide</text>
+  <text x="36" y="110" style="font-size: 15px; font-weight: 400; fill: #e2e8f0;">Yukon-Kuskokwim Delta Housing Resources &amp; Regional Community Directory</text>
+  <rect x="36" y="136" width="232" height="64" rx="10" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.20" stroke-width="1" />
+  <text x="54" y="167" style="font-size: 23px; font-weight: 800; fill: #ffffff;">48</text>
+  <text x="54" y="186" style="font-size: 11.5px; font-weight: 500; fill: #cbd5e1;">YKD Communities</text>
+  <rect x="288" y="136" width="232" height="64" rx="10" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.20" stroke-width="1" />
+  <text x="306" y="167" style="font-size: 23px; font-weight: 800; fill: #ffffff;">316</text>
+  <text x="306" y="186" style="font-size: 11.5px; font-weight: 500; fill: #cbd5e1;">Directory Records</text>
+  <rect x="540" y="136" width="232" height="64" rx="10" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.20" stroke-width="1" />
+  <text x="558" y="167" style="font-size: 23px; font-weight: 800; fill: #ffffff;">27</text>
+  <text x="558" y="186" style="font-size: 11.5px; font-weight: 500; fill: #cbd5e1;">Resource Categories</text>
+  <rect x="792" y="136" width="232" height="64" rx="10" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.20" stroke-width="1" />
+  <text x="810" y="167" style="font-size: 23px; font-weight: 800; fill: #ffffff;">301</text>
+  <text x="810" y="186" style="font-size: 11.5px; font-weight: 500; fill: #cbd5e1;">Housing Guide Entries</text>
+</g>
+</svg>

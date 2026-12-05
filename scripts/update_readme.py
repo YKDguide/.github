@@ -29,7 +29,8 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
-from generate_map import generate_ykd_alaska_map_svg
+from generate_map import fetch_directory_stats, generate_ykd_alaska_map_svg
+from generate_visuals import generate_hero_banner_svg, generate_housing_resources_chart_svg
 
 ORG = os.environ.get("ORG", "YKDguide")
 TOKEN = os.environ.get("GH_TOKEN", "").strip()
@@ -49,6 +50,12 @@ ACTIVITY_END_MARKER = "<!-- ACTIVITY-CHART:END -->"
 
 MAP_START_MARKER = "<!-- YKD-MAP:START -->"
 MAP_END_MARKER = "<!-- YKD-MAP:END -->"
+
+HERO_START_MARKER = "<!-- HERO-BANNER:START -->"
+HERO_END_MARKER = "<!-- HERO-BANNER:END -->"
+
+HOUSING_START_MARKER = "<!-- HOUSING-CHART:START -->"
+HOUSING_END_MARKER = "<!-- HOUSING-CHART:END -->"
 
 LANGUAGE_BADGE_COLORS = {
     "Python": "3572A5",
@@ -174,15 +181,24 @@ def fetch_all_repos() -> list[dict]:
     return repos
 
 
+LANGUAGE_LOGO_SLUGS = {
+    "HTML": "html5",
+    "CSS": "css3",
+    "C++": "cplusplus",
+    "Jupyter Notebook": "jupyter",
+}
+
+
 def language_badge(lang: str) -> str:
     """Return a shields.io badge img tag for the given language."""
     if not lang or lang == "-":
         return "-"
     color = LANGUAGE_BADGE_COLORS.get(lang, DEFAULT_COLOR)
     label = lang.replace("-", "--").replace(" ", "_")
+    logo = LANGUAGE_LOGO_SLUGS.get(lang, lang.lower().replace(" ", ""))
     return (
         f"![{lang}](https://img.shields.io/badge/{label}-{color}"
-        f"?style=flat-square&logo={lang.lower().replace(' ', '')}&logoColor=white)"
+        f"?style=flat-square&logo={logo}&logoColor=white)"
     )
 
 
@@ -543,12 +559,18 @@ def inject_into_readme(
     contributors: str,
     activity_html: str = "",
     map_html: str = "",
+    hero_html: str = "",
+    housing_html: str = "",
 ) -> None:
     with open(README_PATH, "r", encoding="utf-8") as f:
         content = f.read()
 
+    if hero_html:
+        content = _replace_marker_section(content, HERO_START_MARKER, HERO_END_MARKER, hero_html)
     if map_html:
         content = _replace_marker_section(content, MAP_START_MARKER, MAP_END_MARKER, map_html)
+    if housing_html:
+        content = _replace_marker_section(content, HOUSING_START_MARKER, HOUSING_END_MARKER, housing_html)
 
     content = _replace_marker_section(content, START_MARKER, END_MARKER, table)
     content = _replace_marker_section(content, CHART_START_MARKER, CHART_END_MARKER, chart)
@@ -574,9 +596,10 @@ def main() -> None:
     counts, labels = fetch_all_time_activity(repos)
     svg_content, chart_width = generate_scrollable_bar_chart_svg(counts, labels)
 
-    os.makedirs(os.path.dirname(README_PATH), exist_ok=True)
+    profile_dir = os.path.dirname(README_PATH)
+    os.makedirs(profile_dir, exist_ok=True)
     svg_filename = "activity_graph.svg"
-    svg_path = os.path.join(os.path.dirname(README_PATH), svg_filename)
+    svg_path = os.path.join(profile_dir, svg_filename)
 
     with open(svg_path, "w", encoding="utf-8") as f:
         f.write(svg_content)
@@ -587,12 +610,25 @@ def main() -> None:
         f'</div>'
     )
 
-    map_filename = "ykd_alaska_map.svg"
-    map_path = os.path.join(os.path.dirname(README_PATH), map_filename)
+    hero_html = ""
     map_html = ""
+    housing_html = ""
     try:
-        print("  -> Generating Alaska & Yukon-Kuskokwim Delta coverage map...")
-        generate_ykd_alaska_map_svg(out_path=map_path)
+        print("  -> Fetching live directory data from ykdguide.github.io/directory...")
+        dir_stats = fetch_directory_stats()
+
+        hero_filename = "hero_banner.svg"
+        generate_hero_banner_svg(dir_stats, out_path=os.path.join(profile_dir, hero_filename))
+        hero_html = (
+            '<div align="center">\n'
+            '  <a href="https://ykdguide.github.io/directory/">\n'
+            f'    <img src="{hero_filename}" alt="YKDguide -- Yukon-Kuskokwim Delta Housing Resources and Regional Directory" width="1060" style="max-width: 100%;" />\n'
+            '  </a>\n'
+            '</div>'
+        )
+
+        map_filename = "ykd_alaska_map.svg"
+        generate_ykd_alaska_map_svg(dir_stats, out_path=os.path.join(profile_dir, map_filename))
         map_html = (
             '<div align="center">\n'
             '  <a href="https://ykdguide.github.io/directory/">\n'
@@ -600,11 +636,21 @@ def main() -> None:
             '  </a>\n'
             '</div>'
         )
-    except Exception as exc:
-        print(f"    [warn] Could not regenerate Alaska coverage map: {exc}")
 
-    inject_into_readme(table, chart, contributors, activity_html, map_html)
-    print("README, coverage map, and activity graph updated successfully.")
+        housing_filename = "housing_resources_chart.svg"
+        generate_housing_resources_chart_svg(dir_stats, out_path=os.path.join(profile_dir, housing_filename))
+        housing_html = (
+            '<div align="center">\n'
+            '  <a href="https://ykdguide.github.io/directory/">\n'
+            f'    <img src="{housing_filename}" alt="Housing Resources Guide Breakdown by Category" width="1060" style="max-width: 100%;" />\n'
+            '  </a>\n'
+            '</div>'
+        )
+    except Exception as exc:
+        print(f"    [warn] Could not regenerate directory visuals: {exc}")
+
+    inject_into_readme(table, chart, contributors, activity_html, map_html, hero_html, housing_html)
+    print("README, hero banner, coverage map, housing chart, and activity graph updated successfully.")
 
 
 if __name__ == "__main__":

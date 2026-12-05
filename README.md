@@ -4,8 +4,8 @@ This repository contains the organization-wide configuration and profile metadat
 
 ## Repository Structure
 
-- **`profile/`**: Contains the [Organization Profile README](profile/README.md) and generated visual assets (`ykd_alaska_map.svg` and `activity_graph.svg`).
-- **`scripts/`**: On-demand automation scripts (`update_readme.py`, `generate_map.py`, and `alaska_geo.json`) for refreshing repository statistics, the Alaska/YKD regional directory coverage map, language distribution, activity history, and contributor highlights.
+- **`profile/`**: Contains the [Organization Profile README](profile/README.md) and generated visual assets (`hero_banner.svg`, `ykd_alaska_map.svg`, `housing_resources_chart.svg`, and `activity_graph.svg`).
+- **`scripts/`**: On-demand automation scripts (`update_readme.py`, `generate_map.py`, `generate_visuals.py`, and `alaska_geo.json`) for refreshing repository statistics, the branded hero banner, the Alaska/YKD regional directory coverage map, the housing resources breakdown chart, language distribution, activity history, and contributor highlights.
 - **`.github/workflows/`**: Manual (`workflow_dispatch`) GitHub Actions workflow to update the organization profile on demand.
 
 ## Updating the Organization Profile On-Demand
